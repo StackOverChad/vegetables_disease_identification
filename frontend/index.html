@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vegetable Disease Prediction</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide-react/dist/lucide-react.js"></script>
+
+    <style>
+        body::before {
+            font-family: 'Inter', sans-serif;
+            background-image: url('https://images.unsplash.com/photo-1624668430039-0175a0fbf006?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1170');
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px) brightness(0.9);
+            transform: scale(1.05);
+            z-index: -1;
+            background-color: #e2e8f0;
+        }
+
+        /* Custom loader animation */
+        .loader {
+            border: 5px solid #e5e7eb;
+            border-top: 5px solid #15803d;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Simple fade-in animation for state transitions */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white/80 backdrop-blur-lg rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden">
+
+        <!-- ===== STATE 1: UPLOAD ===== -->
+        <div id="upload-state" class="app-state p-8">
+            <!-- Header Section -->
+            <div class="text-center mb-6">
+                <div class="flex items-center justify-center text-green-700 mb-3">
+                    <!-- Leaf Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M14.121 14.121a3 3 0 11-4.242 0 3 3 0 014.242 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 21a9.002 9.002 0 008.845-8.486 1.5 1.5 0 112.973.53A12.001 12.001 0 0112 21zM2.182 13.044a1.5 1.5 0 012.973-.53A9.002 9.002 0 0012 21V3a9 9 0 00-8.845 8.486 1.5 1.5 0 01-2.973.53A12.001 12.001 0 0112 3v0z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900">Vegetable Disease Identification</h1>
+                <p class="text-gray-700 mt-2">Upload image to identify the disease of the vegetable.</p>
+            </div>
+
+            <!-- File Upload / Preview -->
+            <div class="mb-6">
+                <label id="uploadLabel" for="imageUpload"
+                    class="flex flex-col items-center justify-center w-full h-48 border-2 border-gray-400 border-dashed rounded-lg cursor-pointer bg-white/50 hover:bg-white/70 transition">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mb-3 text-green-600" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="mb-2 text-sm text-gray-700"><span class="font-semibold">Click to upload</span> or drag
+                            and drop</p>
+                        <p class="text-xs text-gray-600">PNG, JPG, or JPEG</p>
+                    </div>
+                    <input id="imageUpload" type="file" class="hidden" accept="image/png, image/jpeg, image/jpg" />
+                </label>
+
+                <!-- Image Preview -->
+                <div id="imagePreviewContainer" class="hidden text-center relative">
+                    <img id="imagePreviewUpload" src="#" alt="Image Preview"
+                        class="max-h-60 mx-auto rounded-lg shadow-lg" />
+                    <button id="removeButton"
+                        class="absolute -top-3 -right-3 bg-red-500 text-white rounded-full h-8 w-8 flex items-center justify-center font-bold text-lg hover:bg-red-600 transition">&times;</button>
+                </div>
+            </div>
+
+            <!-- Predict Button -->
+            <button id="predictButton" disabled
+                class="w-full bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5 transition-all duration-200">
+                Identify disease of the vegetable
+            </button>
+        </div>
+
+        <!-- ===== STATE 2: ANALYZING ===== -->
+        <div id="analyzing-state" class="app-state hidden p-8 flex flex-col items-center justify-center min-h-[400px]">
+            <div class="loader mb-6"></div>
+            <img id="imagePreviewAnalyze" src="#" alt="Analyzing" class="max-h-48 mx-auto rounded-lg shadow-lg mb-6" />
+            <h2 class="text-2xl font-bold text-gray-800">Analyzing...</h2>
+            <p class="text-gray-600">Identifying disease of the vegetable...</p>
+        </div>
+
+        <!-- ===== STATE 3: RESULTS ===== -->
+        <div id="results-state" class="app-state hidden p-8">
+            <div class="text-center">
+                <img id="imagePreviewResult" src="#" alt="Result" class="max-h-60 mx-auto rounded-lg shadow-lg mb-6" />
+
+                <!-- Results Card -->
+                <div id="resultsCard" class="hidden p-6 rounded-lg bg-white/60 shadow-lg border border-gray-200 mb-6">
+                    <div class="flex flex-col items-center justify-center">
+                        <div id="resultIcon" class="mb-3"></div>
+                        <h2 class="text-3xl font-bold mb-1" id="predictionResult"></h2>
+                        <p class="text-xl text-gray-700">Confidence: <span id="confidenceResult"
+                                class="font-bold"></span></p>
+                    </div>
+                </div>
+
+                <!-- Error Card -->
+                <div id="errorCard"
+                    class="hidden p-4 rounded-lg bg-red-100/80 border-red-400 text-red-800 font-medium mb-6">
+                    <p><strong>Error:</strong> <span id="errorMessage"></span></p>
+                </div>
+
+                <!-- Reset Button -->
+                <button id="resetButton"
+                    class="w-full bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-700 transform hover:-translate-y-0.5 transition-all duration-200">
+                    Analyze Another
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Get DOM elements for states
+        const uploadState = document.getElementById('upload-state');
+        const analyzingState = document.getElementById('analyzing-state');
+        const resultsState = document.getElementById('results-state');
+        const allStates = document.querySelectorAll('.app-state');
+
+        // Upload state elements
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadLabel = document.getElementById('uploadLabel');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreviewUpload = document.getElementById('imagePreviewUpload');
+        const removeButton = document.getElementById('removeButton');
+        const predictButton = document.getElementById('predictButton');
+
+        // Analyzing state elements
+        const imagePreviewAnalyze = document.getElementById('imagePreviewAnalyze');
+        const loader = document.getElementById('loader');
+
+        // Results state elements
+        const imagePreviewResult = document.getElementById('imagePreviewResult');
+        const resultsCard = document.getElementById('resultsCard');
+        const resultIcon = document.getElementById('resultIcon');
+        const predictionResult = document.getElementById('predictionResult');
+        const confidenceResult = document.getElementById('confidenceResult');
+        const errorCard = document.getElementById('errorCard');
+        const errorMessage = document.getElementById('errorMessage');
+        const resetButton = document.getElementById('resetButton');
+
+        // SVG Icons for results
+        const iconHealthy = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>`;
+        const iconEarly = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" x2="12" y1="9" y2="13"/>
+                <line x1="12" x2="12.01" y1="17" y2="17"/>
+            </svg>`;
+        const iconLate = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" x2="12" y1="8" y2="12"/>
+                <line x1="12" x2="12.01" y1="16" y2="16"/>
+            </svg>`;
+
+        let currentFile = null;
+
+        // --- State Management ---
+        /**
+         * Hides all app states and shows the specified one.
+         * @param {string} stateId - The ID of the state to show ('upload-state', 'analyzing-state', 'results-state').
+         */
+        function showState(stateId) {
+            allStates.forEach(s => s.classList.add('hidden'));
+            const activeState = document.getElementById(stateId);
+            if (activeState) {
+                activeState.classList.remove('hidden');
+                activeState.classList.add('fade-in');
+            }
+        }
+
+        // --- Event Listeners ---
+        imageUpload.addEventListener('change', (e) => {
+            handleImageUpload(e.target.files[0]);
+        });
+        removeButton.addEventListener('click', resetUI);
+        predictButton.addEventListener('click', handlePrediction);
+        resetButton.addEventListener('click', resetUI);
+
+        // --- Drag and Drop Handlers ---
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadLabel.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadLabel.addEventListener(eventName, () => uploadLabel.classList.add('bg-white/70', 'border-green-500'), false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadLabel.addEventListener(eventName, () => uploadLabel.classList.remove('bg-white/70', 'border-green-500'), false);
+        });
+        uploadLabel.addEventListener('drop', (e) => {
+            handleImageUpload(e.dataTransfer.files[0]);
+        }, false);
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // --- Core Functions ---
+
+        /**
+         * Handles image upload, shows preview on the upload state.
+         */
+        function handleImageUpload(file) {
+            if (file && file.type.startsWith('image/')) {
+                currentFile = file;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreviewUpload.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    removeButton.classList.remove('hidden');
+                    uploadLabel.classList.add('hidden');
+                    predictButton.disabled = false;
+                    hideMessages(); // Hide any previous errors
+                };
+                reader.readAsDataURL(file);
+            } else {
+                displayError("Please upload a valid image file (PNG, JPG, or JPEG).");
+            }
+        }
+
+        /**
+         * Resets the entire UI to the initial upload state.
+         */
+        function resetUI() {
+            currentFile = null;
+            imageUpload.value = null;
+
+            // Reset upload state
+            imagePreviewUpload.src = '#';
+            imagePreviewContainer.classList.add('hidden');
+            removeButton.classList.add('hidden');
+            uploadLabel.classList.remove('hidden');
+            predictButton.disabled = true;
+
+            // Reset analyzing state
+            imagePreviewAnalyze.src = '#';
+
+            // Reset results state
+            imagePreviewResult.src = '#';
+            resultIcon.innerHTML = '';
+            resultsCard.classList.add('hidden');
+            errorCard.classList.add('hidden');
+
+            // Show the upload state
+            showState('upload-state');
+        }
+
+        /**
+         * Hides result and error cards on the results state.
+         */
+        function hideMessages() {
+            resultsCard.classList.add('hidden');
+            errorCard.classList.add('hidden');
+        }
+
+        /**
+         * Shows the analyzing state and sends the image for prediction.
+         */
+        async function handlePrediction() {
+            if (!currentFile) return;
+
+            // Set preview image for analyzing and results states
+            const fileURL = URL.createObjectURL(currentFile);
+            imagePreviewAnalyze.src = fileURL;
+            imagePreviewResult.src = fileURL;
+
+            // Show analyzing state
+            showState('analyzing-state');
+            hideMessages(); // Hide messages on results page, just in case
+
+            const formData = new FormData();
+            formData.append('file', currentFile);
+
+            try {
+                // IMPORTANT: This URL assumes your FastAPI app is running on localhost:8000
+                const response = await fetch('http://localhost:8000/predict', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                console.error("Prediction error:", error);
+                displayError(error.message || "Failed to connect to the prediction server. Is it running?");
+            } finally {
+                // Regardless of success or error, show the results state
+                showState('results-state');
+            }
+        }
+
+        /**
+         * Displays the prediction results on the results state.
+         */
+         function displayResults(data) {
+            // FIX: Read the new JSON keys from your main.py
+            const { vegetable, vegetable_confidence, disease, disease_confidence } = data;
+
+            // Combine the results for display
+            // Example: "Potato - Late_blight" or "Apple - Rotten"
+            const resultString = `${vegetable} - ${disease}`;
+            
+            // Use the *disease* confidence for the main display
+            // (You could also show veg_confidence elsewhere if you want)
+            const confidencePercent = (disease_confidence * 100).toFixed(2) + '%';
+            
+            predictionResult.textContent = resultString;
+            confidenceResult.textContent = confidencePercent;
+
+            predictionResult.classList.remove('text-green-700', 'text-red-700', 'text-orange-700');
+            confidenceResult.classList.remove('text-green-700', 'text-red-700', 'text-orange-700');
+
+            // Simplified icon logic: Healthy or Not Healthy
+            // (Your old code only knew about potato diseases)
+            if (disease.toLowerCase() === 'healthy') {
+                resultIcon.innerHTML = iconHealthy;
+                predictionResult.classList.add('text-green-700');
+                confidenceResult.classList.add('text-green-700');
+            } else {
+                // Use the 'Late' (danger) icon for any disease
+                resultIcon.innerHTML = iconLate; 
+                predictionResult.classList.add('text-red-700');
+                confidenceResult.classList.add('text-red-700');
+            }
+
+            resultsCard.classList.remove('hidden');
+            errorCard.classList.add('hidden');
+        }
+
+        /**
+         * Displays an error message on the results state.
+         */
+        function displayError(message) {
+            errorMessage.textContent = message;
+            errorCard.classList.remove('hidden');
+            resultsCard.classList.add('hidden');
+        }
+
+        // --- Initial State ---
+        // Show the upload state when the page first loads
+        showState('upload-state');
+
+    </script>
+</body>
+
+</html>
